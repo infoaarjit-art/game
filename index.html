@@ -1,0 +1,2679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Strict Mobile Viewport Lock: Prevents pinch-zoom and double-tap zoom on Android/iOS -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Everest Dash — Himalayan Mobile Arcade</title>
+
+  <!-- Google Fonts: Outfit (Crisp Display UI) & JetBrains Mono (Tabular Numeric HUD) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* ==========================================================================
+       GLOBAL MOBILE RESET & ZERO-ZOOM PROTECTION
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060a12;
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: manipulation; /* Disables double-tap zoom globally */
+      overscroll-behavior: none;
+    }
+
+    .font-hud {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Game Canvas strictly locks touch gestures to prevent browser scrolling/zooming */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* ==========================================================================
+       TACTILE 3D ARCADE BUTTON SYSTEM
+       ========================================================================== */
+    .btn-arcade {
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      transition: transform 0.08s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.08s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.15s ease;
+      border-top: 1.5px solid rgba(255, 255, 255, 0.42);
+      cursor: pointer;
+    }
+
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(4px) scale(0.985);
+    }
+
+    /* Primary Crimson-Gold CTA ("LAUNCH FLIGHT") */
+    .btn-primary-gold {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 48%, #ea580c 100%);
+      color: #1c0a00;
+      box-shadow:
+        0 5px 0 #9a3412,
+        0 12px 24px -4px rgba(245, 158, 11, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.65);
+    }
+    .btn-primary-gold:active:not(:disabled) {
+      box-shadow:
+        0 1px 0 #9a3412,
+        0 4px 10px rgba(245, 158, 11, 0.35),
+        inset 0 1px 2px rgba(255, 255, 255, 0.4);
+    }
+
+    /* Emerald Confirm / Equip / Claim CTA */
+    .btn-emerald {
+      background: linear-gradient(180deg, #6ee7b7 0%, #10b981 50%, #059669 100%);
+      color: #022c22;
+      box-shadow:
+        0 4px 0 #065f46,
+        0 8px 18px -4px rgba(16, 185, 129, 0.4),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.55);
+    }
+    .btn-emerald:active:not(:disabled) {
+      box-shadow:
+        0 1px 0 #065f46,
+        0 3px 8px rgba(16, 185, 129, 0.3);
+    }
+
+    /* Cyan-Diamond Premium Action CTA */
+    .btn-diamond {
+      background: linear-gradient(180deg, #67e8f9 0%, #06b6d4 50%, #2563eb 100%);
+      color: #041b2d;
+      box-shadow:
+        0 5px 0 #1e3a8a,
+        0 10px 22px -4px rgba(6, 182, 212, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.6);
+    }
+    .btn-diamond:active:not(:disabled) {
+      box-shadow:
+        0 1px 0 #1e3a8a,
+        0 4px 10px rgba(6, 182, 212, 0.3);
+    }
+
+    /* Glassmorphic Tactile Secondary Tile / Button */
+    .btn-glass-3d {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 4px 0 rgba(2, 6, 23, 0.9),
+        0 10px 20px -6px rgba(0, 0, 0, 0.65);
+    }
+    .btn-glass-3d:active:not(:disabled) {
+      box-shadow:
+        0 1px 0 rgba(2, 6, 23, 0.9),
+        0 4px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Crimson Danger / Quit Button */
+    .btn-crimson {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 55%, #be123c 100%);
+      color: #fff1f2;
+      box-shadow:
+        0 4px 0 #881337,
+        0 8px 18px -4px rgba(225, 29, 72, 0.4);
+    }
+    .btn-crimson:active:not(:disabled) {
+      box-shadow: 0 1px 0 #881337;
+    }
+
+    /* Specular Shimmer Sweep Animation on Hero CTAs */
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-140%) skewX(-22deg); }
+      45%, 100% { transform: translateX(240%) skewX(-22deg); }
+    }
+
+    .btn-shimmer::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+      animation: shimmerSweep 3.2s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       CURRENCY PILL & FLY-TO-WALLET ANIMATIONS
+       ========================================================================== */
+    @keyframes pillPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.16); filter: brightness(1.3); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+
+    .currency-pop {
+      animation: pillPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes invalidShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shake-error {
+      animation: invalidShake 0.35s ease-in-out;
+    }
+
+    /* ==========================================================================
+       SPLASH SCREEN & LOGO FADE-IN ANIMATIONS
+       ========================================================================== */
+    @keyframes logoFadeScale {
+      0% {
+        opacity: 0;
+        transform: scale(0.82) translateY(16px);
+        filter: drop-shadow(0 0 0px rgba(56, 189, 248, 0));
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.03) translateY(0);
+        filter: drop-shadow(0 12px 30px rgba(56, 189, 248, 0.45));
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: drop-shadow(0 10px 24px rgba(56, 189, 248, 0.35));
+      }
+    }
+
+    @keyframes subtleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes screenFadeOut {
+      0% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.05); pointer-events: none; }
+    }
+
+    .animate-logo-entrance {
+      animation: logoFadeScale 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-float {
+      animation: subtleFloat 3.2s ease-in-out infinite;
+    }
+
+    .splash-exit {
+      animation: screenFadeOut 0.55s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    /* Glassmorphic UI Panels */
+    .glass-panel {
+      background: linear-gradient(180deg, rgba(20, 30, 52, 0.84) 0%, rgba(11, 18, 34, 0.92) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.72);
+    }
+
+    .glass-pill {
+      background: rgba(11, 18, 34, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Custom Scrollbar for Shop/Levels Modal */
+    .clean-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .clean-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .clean-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 9999px;
+    }
+
+    /* Safe Area Insets for Modern Android/iOS Notches */
+    .pt-safe {
+      padding-top: max(14px, env(safe-area-inset-top));
+    }
+    .pb-safe {
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-white antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- Hidden HTML5 Audio Element for Online Nepali Folk/Instrumental Stream -->
+  <audio id="nepaliOnlineAudio" preload="none" crossorigin="anonymous" loop></audio>
+
+  <!-- Main Responsive Container (Full viewport on mobile, centered sleek frame on wide desktop) -->
+  <div id="appRoot" class="relative w-full h-full max-w-[540px] mx-auto overflow-hidden bg-slate-950 shadow-2xl sm:border-x sm:border-white/10">
+
+    <!-- ========================================================================
+         1. GAMEPLAY CANVAS (Always active background + gameplay stage + fly-to-HUD VFX)
+         ======================================================================== -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- ========================================================================
+         2. TOAST NOTIFICATION BANNER (Replaces alert() cleanly)
+         ======================================================================== -->
+    <div id="toastBanner" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-300 transform -translate-y-3">
+      <div class="glass-pill px-4 py-2 rounded-full flex items-center gap-2 shadow-xl border border-sky-400/35">
+        <span id="toastIcon" class="text-sm">✨</span>
+        <span id="toastText" class="text-xs font-bold tracking-wide text-slate-100">Session Saved</span>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         3. SPLASH & LOGO FADE-IN LOADING SCREEN
+         ======================================================================== -->
+    <div id="splashScreen" class="absolute inset-0 z-40 flex flex-col items-center justify-between px-6 pt-safe pb-safe bg-gradient-to-b from-[#060a13] via-[#0d172c] to-[#08101e]">
+      <!-- Top Subtle Badge -->
+      <div class="mt-4 flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-semibold tracking-widest uppercase text-sky-300/90">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+        Himalayan Arcade • v3.0
+      </div>
+
+      <!-- Center Logo Emblem with Fade-In & Scale Animation -->
+      <div class="flex flex-col items-center text-center animate-logo-entrance">
+        <div class="relative w-32 h-32 mb-5 animate-float">
+          <!-- Glowing Aura -->
+          <div class="absolute inset-0 rounded-3xl bg-gradient-to-tr from-sky-500/35 via-amber-400/25 to-rose-500/35 blur-xl"></div>
+          <!-- Custom SVG Himalayan Crest & Glider Emblem -->
+          <svg viewBox="0 0 120 120" class="relative w-full h-full drop-shadow-2xl" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#logoBg)" stroke="url(#logoBorder)" stroke-width="2.5"/>
+            <circle cx="60" cy="44" r="20" fill="url(#sunGrad)" opacity="0.95"/>
+            <path d="M18 92L46 46L63 72L77 52L102 92H18Z" fill="#1E293B"/>
+            <path d="M46 46L36 62L44 60L49 66L55 59L46 46Z" fill="#F8FAFC"/>
+            <path d="M77 52L69 64L75 62L79 67L84 61L77 52Z" fill="#F8FAFC"/>
+            <path d="M24 34Q60 46 96 32" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <rect x="33" y="36" width="6" height="5" rx="1" fill="#38BDF8"/>
+            <rect x="44" y="38" width="6" height="5" rx="1" fill="#F8FAFC"/>
+            <rect x="55" y="39" width="6" height="5" rx="1" fill="#F43F5E"/>
+            <rect x="66" y="38" width="6" height="5" rx="1" fill="#10B981"/>
+            <rect x="77" y="36" width="6" height="5" rx="1" fill="#FBBF24"/>
+            <path d="M42 76L60 66L78 76L60 72L42 76Z" fill="#38BDF8"/>
+            <defs>
+              <linearGradient id="logoBg" x1="6" y1="6" x2="114" y2="114" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0F172A"/>
+                <stop offset="1" stop-color="#1E1B4B"/>
+              </linearGradient>
+              <linearGradient id="logoBorder" x1="6" y1="6" x2="114" y2="114" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38BDF8" stop-opacity="0.75"/>
+                <stop offset="0.5" stop-color="#FBBF24" stop-opacity="0.6"/>
+                <stop offset="1" stop-color="#F43F5E" stop-opacity="0.75"/>
+              </linearGradient>
+              <linearGradient id="sunGrad" x1="60" y1="24" x2="60" y2="64" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FDE047"/>
+                <stop offset="1" stop-color="#F97316"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        <h1 class="text-4xl font-black tracking-tight bg-gradient-to-r from-white via-sky-100 to-amber-200 bg-clip-text text-transparent">
+          EVEREST DASH
+        </h1>
+        <p class="mt-1.5 text-xs sm:text-sm font-medium text-slate-400 tracking-wide">
+          Soar Above the Roof of the World
+        </p>
+      </div>
+
+      <!-- Bottom Loading Bar & Tactile Tap-to-Start CTA -->
+      <div class="w-full max-w-xs mb-6 flex flex-col items-center">
+        <div id="loadingBarContainer" class="w-full">
+          <div class="flex justify-between items-center text-[11px] font-semibold text-slate-400 mb-2">
+            <span id="loadingStatusText">Loading Himalayan Assets...</span>
+            <span id="loadingPercentText" class="font-hud text-sky-400 text-sm">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden p-0.5 border border-white/10 shadow-inner">
+            <div id="loadingProgressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-sky-400 via-amber-300 to-rose-400 transition-all duration-150"></div>
+          </div>
+        </div>
+
+        <button id="tapToStartBtn" class="hidden btn-arcade btn-primary-gold btn-shimmer w-full py-4 px-6 text-sm uppercase flex items-center justify-center gap-2.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L3 9l9 13 9-13-9-7zm0 3.3L17.4 9 12 16.8 6.6 9 12 5.3z"/></svg>
+          <span>Tap to Enter Himalayas</span>
+        </button>
+
+        <p class="mt-3.5 text-[11px] text-slate-500 flex items-center gap-1.5">
+          <span>🎵</span> Nepali Folk Audio & Auto-Save Ready
+        </p>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         4. ACTIVE GAMEPLAY HUD (Top Bar during active flight with Fly-To-Wallet Targets)
+         ======================================================================== -->
+    <div id="gameplayHud" class="hidden absolute top-0 inset-x-0 z-20 px-3.5 pt-safe pointer-events-none">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Tactile Pause Button & Stage Badge -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <button id="pauseBtn" aria-label="Pause Game" class="btn-arcade btn-glass-3d w-11 h-11 rounded-2xl flex items-center justify-center text-white">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>
+          </button>
+          <div class="glass-pill px-3 py-1.5 rounded-2xl border-white/15">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-400 leading-none">Stage <span id="hudLevelNum">1</span></div>
+            <div id="hudLevelName" class="text-xs font-bold text-white truncate max-w-[88px] mt-0.5">Foothills</div>
+          </div>
+        </div>
+
+        <!-- Live Score Center -->
+        <div class="glass-pill px-4 py-1.5 rounded-2xl text-center border-amber-400/25">
+          <div class="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 leading-none">Score</div>
+          <div id="hudScore" class="font-hud text-xl font-extrabold text-white leading-tight mt-0.5">0</div>
+        </div>
+
+        <!-- Live Coins & Diamonds Counters (Target destinations for fly-to-HUD tokens) -->
+        <div class="flex flex-col items-end gap-1.5">
+          <!-- Gold Coin Pill -->
+          <div id="hudCoinPill" class="glass-pill pl-1.5 pr-3 py-1 rounded-full flex items-center gap-1.5 border-amber-400/35">
+            <!-- Bespoke Glossy Mandala Coin SVG -->
+            <svg class="w-4 h-4 shrink-0 drop-shadow" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="14" fill="url(#coinGradHud)" stroke="#FEF08A" stroke-width="2"/>
+              <circle cx="16" cy="16" r="9.5" stroke="#B45309" stroke-width="1.2" stroke-dasharray="2 2"/>
+              <path d="M16 9L19 16L16 23L13 16L16 9Z" fill="#78350F"/>
+              <defs>
+                <linearGradient id="coinGradHud" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FEF08A"/>
+                  <stop offset="0.5" stop-color="#F59E0B"/>
+                  <stop offset="1" stop-color="#B45309"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span id="hudCoins" class="font-hud text-xs font-extrabold text-amber-300">0</span>
+          </div>
+
+          <!-- Cyan Diamond Pill -->
+          <div id="hudDiamondPill" class="glass-pill pl-1.5 pr-3 py-1 rounded-full flex items-center gap-1.5 border-cyan-400/35">
+            <!-- Bespoke Faceted Himalayan Diamond SVG -->
+            <svg class="w-4 h-4 shrink-0 drop-shadow" viewBox="0 0 32 32" fill="none">
+              <polygon points="16,2 29,12 16,30 3,12" fill="url(#diaGradHud)" stroke="#CFFAFE" stroke-width="1.5"/>
+              <polygon points="16,2 22,12 16,30 10,12" fill="#ECFEFF" fill-opacity="0.35"/>
+              <line x1="3" y1="12" x2="29" y2="12" stroke="#A5F3FC" stroke-width="1.2"/>
+              <defs>
+                <linearGradient id="diaGradHud" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#67E8F9"/>
+                  <stop offset="0.55" stop-color="#06B6D4"/>
+                  <stop offset="1" stop-color="#2563EB"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span id="hudDiamonds" class="font-hud text-xs font-extrabold text-cyan-300">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Distance Progress Bar -->
+      <div class="mt-2.5 px-1">
+        <div class="w-full h-2 rounded-full bg-slate-950/80 overflow-hidden p-0.5 border border-white/15">
+          <div id="hudLevelProgress" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-300 transition-all duration-100"></div>
+        </div>
+      </div>
+
+      <!-- Active Power-Up Timers -->
+      <div id="activePowerupsBar" class="mt-2 flex items-center justify-center gap-2"></div>
+    </div>
+
+    <!-- ========================================================================
+         5. MAIN MENU OVERLAY (Tactile 3D Arcade Hub & Interactive Currency Pills)
+         ======================================================================== -->
+    <div id="mainMenuOverlay" class="hidden absolute inset-0 z-20 flex flex-col justify-between px-4 pt-safe pb-safe bg-gradient-to-b from-slate-950/65 via-slate-950/30 to-slate-950/88">
+
+      <!-- Top Economy Vault Pills & Tactile Audio Controls -->
+      <div class="flex items-center justify-between gap-2">
+        <!-- Interactive Currency Pills with "+" Vault Shortcut -->
+        <div class="flex items-center gap-2">
+          <!-- Gold Coins Pill -->
+          <button id="menuCoinPillBtn" class="btn-arcade glass-pill pl-2 pr-2 py-1.5 rounded-full flex items-center gap-2 border-amber-400/40 active:scale-95">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 32 32" fill="none">
+              <circle cx="16" cy="16" r="14" fill="url(#coinGradMenu)" stroke="#FEF08A" stroke-width="2"/>
+              <circle cx="16" cy="16" r="9.5" stroke="#B45309" stroke-width="1.2" stroke-dasharray="2 2"/>
+              <path d="M16 9L19 16L16 23L13 16L16 9Z" fill="#78350F"/>
+              <defs>
+                <linearGradient id="coinGradMenu" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FEF08A"/>
+                  <stop offset="0.5" stop-color="#F59E0B"/>
+                  <stop offset="1" stop-color="#B45309"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span id="menuCoins" class="font-hud text-sm font-extrabold text-amber-300">0</span>
+            <span class="w-5 h-5 rounded-full bg-amber-400/25 border border-amber-300/40 flex items-center justify-center text-amber-200 text-xs font-black">+</span>
+          </button>
+
+          <!-- Cyan Diamonds Pill -->
+          <button id="menuDiamondPillBtn" class="btn-arcade glass-pill pl-2 pr-2 py-1.5 rounded-full flex items-center gap-2 border-cyan-400/40 active:scale-95">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 32 32" fill="none">
+              <polygon points="16,2 29,12 16,30 3,12" fill="url(#diaGradMenu)" stroke="#CFFAFE" stroke-width="1.5"/>
+              <polygon points="16,2 22,12 16,30 10,12" fill="#ECFEFF" fill-opacity="0.35"/>
+              <line x1="3" y1="12" x2="29" y2="12" stroke="#A5F3FC" stroke-width="1.2"/>
+              <defs>
+                <linearGradient id="diaGradMenu" x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#67E8F9"/>
+                  <stop offset="0.55" stop-color="#06B6D4"/>
+                  <stop offset="1" stop-color="#2563EB"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span id="menuDiamonds" class="font-hud text-sm font-extrabold text-cyan-300">0</span>
+            <span class="w-5 h-5 rounded-full bg-cyan-400/25 border border-cyan-300/40 flex items-center justify-center text-cyan-200 text-xs font-black">+</span>
+          </button>
+        </div>
+
+        <!-- Tactile Audio Source Switcher & Mute Button -->
+        <div class="flex items-center gap-1.5">
+          <button id="audioModeBtn" title="Switch Nepali Stream / Synth" class="btn-arcade btn-glass-3d px-3 py-2 rounded-full text-[11px] font-bold text-sky-300 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-300" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            <span id="audioModeLabel">Nepali Folk</span>
+          </button>
+          <button id="muteToggleBtn" aria-label="Toggle Sound" class="btn-arcade btn-glass-3d w-10 h-10 rounded-full flex items-center justify-center text-white">
+            <span id="muteIcon" class="text-sm">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Title, Selected Model Showcase & Daily Reward Quick Pill -->
+      <div class="my-auto flex flex-col items-center text-center px-2">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 text-xs font-bold mb-2.5 shadow-lg">
+          <span>🏔️</span>
+          <span>Stage <span id="menuLevelNum">1</span>: <span id="menuLevelName">Kathmandu Foothills</span></span>
+        </div>
+
+        <h2 class="text-4xl sm:text-5xl font-black tracking-tight text-white drop-shadow-[0_6px_18px_rgba(0,0,0,0.65)]">
+          EVEREST DASH
+        </h2>
+
+        <div class="mt-2.5 flex items-center gap-3 text-xs font-bold text-slate-200 glass-pill px-4 py-1.5 rounded-full">
+          <span class="flex items-center gap-1.5">🏆 Best: <strong id="menuHighScore" class="font-hud text-amber-300 text-sm">0</strong></span>
+          <span class="text-slate-600">|</span>
+          <span class="flex items-center gap-1.5">🪁 <strong id="menuSelectedModel" class="text-sky-300">Garuda Wing</strong></span>
+        </div>
+
+        <!-- Daily Himalayan Chest CTA Pill -->
+        <button id="openVaultBtn" class="mt-4 btn-arcade btn-emerald px-4 py-2 rounded-full text-xs flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 7h-2.18A3 3 0 0 0 15 3a2.99 2.99 0 0 0-3 2.13A2.99 2.99 0 0 0 9 3a3 3 0 0 0-2.82 4H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-5-2a1 1 0 1 1 0 2h-2V6a1 1 0 0 1 2-1zM9 5a1 1 0 0 1 2 1v1H9a1 1 0 1 1 0-2zm11 15H4v-9h7v9h2v-9h7v9z"/></svg>
+          <span id="dailyChestBadgeText">Daily Himalayan Chest</span>
+        </button>
+      </div>
+
+      <!-- Bottom Primary 3D Tactile Action Dock -->
+      <div class="w-full space-y-3.5 mb-1">
+        <!-- Hero 3D Tactile Launch Button with Specular Shimmer -->
+        <button id="playGameBtn" class="btn-arcade btn-primary-gold btn-shimmer w-full py-4 rounded-2xl text-base uppercase flex items-center justify-center gap-3">
+          <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          <span>Launch Flight</span>
+        </button>
+
+        <!-- Secondary 3D Tactile Navigation Dock -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <button id="openShopBtn" class="btn-arcade btn-glass-3d py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5">
+            <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/35 flex items-center justify-center text-sky-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+            </div>
+            <span class="text-xs font-extrabold text-white">Hangar</span>
+          </button>
+
+          <button id="openLevelsBtn" class="btn-arcade btn-glass-3d py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5">
+            <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/35 flex items-center justify-center text-emerald-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M14 6l-3.75 5 2.85 3.8-1.6 1.2C9.81 13.75 7 10 7 10l-6 8h22L14 6z"/></svg>
+            </div>
+            <span class="text-xs font-extrabold text-white">Stages</span>
+          </button>
+
+          <button id="openProfileBtn" class="btn-arcade btn-glass-3d py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-1.5">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/35 flex items-center justify-center text-amber-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+            </div>
+            <span class="text-xs font-extrabold text-white">Stats & Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         6. PAUSE MODAL (Tactile 3D Buttons)
+         ======================================================================== -->
+    <div id="pauseModal" class="hidden absolute inset-0 z-30 flex items-center justify-center p-5 bg-slate-950/82 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-xs rounded-3xl p-6 text-center space-y-4">
+        <div class="w-14 h-14 rounded-2xl bg-sky-500/20 border border-sky-400/35 flex items-center justify-center text-sky-300 mx-auto">
+          <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/></svg>
+        </div>
+        <div>
+          <h3 class="text-xl font-black text-white">Flight Paused</h3>
+          <p class="text-xs text-slate-400 mt-1">Session state safely preserved</p>
+        </div>
+        <div class="space-y-3 pt-2">
+          <button id="resumeBtn" class="btn-arcade btn-emerald w-full py-3.5 text-sm uppercase">
+            Resume Flight
+          </button>
+          <button id="restartFromPauseBtn" class="btn-arcade btn-glass-3d w-full py-3 text-sm text-white">
+            Restart Stage
+          </button>
+          <button id="quitToMenuBtn" class="btn-arcade btn-crimson w-full py-3 text-sm">
+            Main Menu
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         7. LEVEL COMPLETE CELEBRATION MODAL
+         ======================================================================== -->
+    <div id="levelCompleteModal" class="hidden absolute inset-0 z-30 flex items-center justify-center p-5 bg-slate-950/85 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center space-y-5 border-emerald-400/35">
+        <div class="w-16 h-16 rounded-3xl bg-gradient-to-tr from-emerald-400 to-teal-300 flex items-center justify-center text-3xl mx-auto shadow-lg shadow-emerald-500/30">
+          🏔️
+        </div>
+        <div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">Stage Cleared!</span>
+          <h3 id="lcTitle" class="text-2xl font-black text-white mt-2">Foothills Conquered</h3>
+          <p class="text-xs text-slate-400 mt-1">Summit bonus deposited into your vault</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 bg-slate-950/75 p-4 rounded-2xl border border-white/10">
+          <div class="flex flex-col items-center">
+            <div class="text-[11px] font-semibold text-slate-400">Stage Coins</div>
+            <div class="font-hud text-lg font-extrabold text-amber-300 flex items-center gap-1.5 mt-0.5">
+              <span>+<span id="lcBonusCoins">150</span></span>
+              <span>🪙</span>
+            </div>
+          </div>
+          <div class="flex flex-col items-center border-l border-white/10">
+            <div class="text-[11px] font-semibold text-slate-400">Summit Gems</div>
+            <div class="font-hud text-lg font-extrabold text-cyan-300 flex items-center gap-1.5 mt-0.5">
+              <span>+<span id="lcBonusDiamonds">2</span></span>
+              <span>💎</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="nextLevelBtn" class="btn-arcade btn-emerald btn-shimmer w-full py-4 text-sm uppercase">
+          Ascend Next Stage →
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         8. GAME OVER & DIAMOND REVIVE MODAL
+         ======================================================================== -->
+    <div id="gameOverModal" class="hidden absolute inset-0 z-30 flex items-center justify-center p-5 bg-slate-950/85 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center space-y-4 border-rose-500/35">
+        <div class="w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center text-3xl mx-auto">
+          💥
+        </div>
+        <div>
+          <h3 class="text-2xl font-black text-white">Crash Landing!</h3>
+          <p id="goSubtitle" class="text-xs text-slate-400 mt-0.5">Watch out for mountain hazards</p>
+        </div>
+
+        <!-- Run Summary -->
+        <div class="grid grid-cols-3 gap-2 bg-slate-950/80 p-3.5 rounded-2xl border border-white/10">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400">Score</div>
+            <div id="goScore" class="font-hud text-lg font-extrabold text-white">0</div>
+          </div>
+          <div class="border-x border-white/10">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Coins</div>
+            <div id="goCoins" class="font-hud text-lg font-extrabold text-amber-300">+0</div>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400">Diamonds</div>
+            <div id="goDiamonds" class="font-hud text-lg font-extrabold text-cyan-300">+0</div>
+          </div>
+        </div>
+
+        <!-- Revive with Diamonds Tactile CTA -->
+        <button id="reviveBtn" class="btn-arcade btn-diamond btn-shimmer w-full py-3.5 px-4 text-sm flex items-center justify-center gap-2">
+          <span>💎 Revive & Shield (3 Diamonds)</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="playAgainBtn" class="btn-arcade btn-primary-gold py-3 text-sm uppercase">
+            Fly Again
+          </button>
+          <button id="goMenuBtn" class="btn-arcade btn-glass-3d py-3 text-sm text-white">
+            Main Menu
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         9. HANGAR / SHOP & UPGRADES DRAWER MODAL
+         ======================================================================== -->
+    <div id="shopModal" class="hidden absolute inset-0 z-30 flex flex-col bg-slate-950/96 backdrop-blur-xl pt-safe pb-safe">
+      <!-- Header -->
+      <div class="px-4 py-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 class="text-lg font-black text-white">Himalayan Hangar</h3>
+          <p class="text-[11px] text-slate-400">Unlock Glider Models & Gear</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="glass-pill px-2.5 py-1 rounded-full text-xs font-hud font-extrabold text-amber-300">🪙 <span id="shopCoins">0</span></div>
+          <div class="glass-pill px-2.5 py-1 rounded-full text-xs font-hud font-extrabold text-cyan-300">💎 <span id="shopDiamonds">0</span></div>
+          <button id="closeShopBtn" class="btn-arcade btn-glass-3d w-9 h-9 rounded-full flex items-center justify-center text-white text-sm">✕</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Content -->
+      <div class="flex-1 overflow-y-auto clean-scroll p-4 space-y-6">
+        <!-- Glider Models Section -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-sky-400 mb-3">Aircraft & Glider Models</h4>
+          <div id="modelsGrid" class="grid grid-cols-1 gap-3"></div>
+        </div>
+
+        <!-- Power-Up Upgrades Section -->
+        <div>
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-400 mb-3">Gear Upgrades (Coins)</h4>
+          <div id="upgradesGrid" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         10. STAGES / LEVELS SELECTOR MODAL
+         ======================================================================== -->
+    <div id="levelsModal" class="hidden absolute inset-0 z-30 flex flex-col bg-slate-950/96 backdrop-blur-xl pt-safe pb-safe">
+      <div class="px-4 py-3 flex items-center justify-between border-b border-white/10">
+        <div>
+          <h3 class="text-lg font-black text-white">Himalayan Stages</h3>
+          <p class="text-[11px] text-slate-400">Select an unlocked altitude zone</p>
+        </div>
+        <button id="closeLevelsBtn" class="btn-arcade btn-glass-3d w-9 h-9 rounded-full flex items-center justify-center text-white text-sm">✕</button>
+      </div>
+      <div id="levelsList" class="flex-1 overflow-y-auto clean-scroll p-4 space-y-3"></div>
+    </div>
+
+    <!-- ========================================================================
+         11. TREASURY VAULT & DAILY CHEST MODAL (Coins & Diamonds UX Hub)
+         ======================================================================== -->
+    <div id="vaultModal" class="hidden absolute inset-0 z-30 flex items-center justify-center p-5 bg-slate-950/88 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-sm rounded-3xl p-6 space-y-4 border-amber-400/35">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">🪙</span>
+            <h3 class="text-lg font-black text-white">Himalayan Treasury</h3>
+          </div>
+          <button id="closeVaultBtn" class="btn-arcade btn-glass-3d w-8 h-8 rounded-full flex items-center justify-center text-xs">✕</button>
+        </div>
+
+        <!-- Live Balances -->
+        <div class="grid grid-cols-2 gap-2.5 bg-slate-950/80 p-3 rounded-2xl border border-white/10">
+          <div class="flex items-center justify-between px-2">
+            <span class="text-xs text-slate-400 font-semibold">Coins</span>
+            <span id="vaultCoins" class="font-hud text-base font-extrabold text-amber-300">0</span>
+          </div>
+          <div class="flex items-center justify-between px-2 border-l border-white/10">
+            <span class="text-xs text-slate-400 font-semibold">Diamonds</span>
+            <span id="vaultDiamonds" class="font-hud text-base font-extrabold text-cyan-300">0</span>
+          </div>
+        </div>
+
+        <!-- Daily Himalayan Chest Card -->
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-950/70 to-slate-900 border border-emerald-400/30 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-extrabold text-white">Daily Summit Chest</div>
+              <div class="text-[11px] text-emerald-300">+250 Coins & +3 Diamonds</div>
+            </div>
+            <span class="text-2xl">🎁</span>
+          </div>
+          <button id="claimDailyChestBtn" class="btn-arcade btn-emerald btn-shimmer w-full py-3 text-xs uppercase">
+            Claim Free Chest
+          </button>
+        </div>
+
+        <!-- Coin-to-Diamond Exchange Card -->
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-cyan-950/70 to-slate-900 border border-cyan-400/30 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-extrabold text-white">Gem Forge Exchange</div>
+              <div class="text-[11px] text-cyan-300">Trade 300 Coins → 2 Diamonds</div>
+            </div>
+            <span class="text-2xl">💎</span>
+          </div>
+          <button id="exchangeCoinsForDiamondBtn" class="btn-arcade btn-diamond w-full py-3 text-xs uppercase">
+            Forge 2 Diamonds (🪙 300)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================
+         12. SAVE SESSION & STATS MODAL
+         ======================================================================== -->
+    <div id="profileModal" class="hidden absolute inset-0 z-30 flex items-center justify-center p-5 bg-slate-950/85 backdrop-blur-md">
+      <div class="glass-panel w-full max-w-sm rounded-3xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-black text-white">Session & Career Stats</h3>
+          <button id="closeProfileBtn" class="btn-arcade btn-glass-3d w-8 h-8 rounded-full flex items-center justify-center text-xs">✕</button>
+        </div>
+
+        <div class="space-y-2.5 bg-slate-950/80 p-4 rounded-2xl border border-white/10 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Session Storage Status</span>
+            <span class="text-emerald-400 font-bold">● Auto-Saved Locally</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">All-Time High Score</span>
+            <span id="statHighScore" class="font-hud font-extrabold text-white text-sm">0</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Total Flights Completed</span>
+            <span id="statFlights" class="font-hud font-extrabold text-sky-300 text-sm">0</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Total Coins Collected</span>
+            <span id="statTotalCoins" class="font-hud font-extrabold text-amber-300 text-sm">0</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Highest Stage Unlocked</span>
+            <span id="statMaxLevel" class="font-hud font-extrabold text-emerald-300 text-sm">Stage 1</span>
+          </div>
+        </div>
+
+        <!-- Inline Two-Step Reset Confirmation (Zero native confirm() usage) -->
+        <div class="pt-1">
+          <button id="resetProgressBtn" class="btn-arcade btn-glass-3d w-full py-3 text-rose-300 text-xs">
+            Reset Saved Progress
+          </button>
+          <div id="resetConfirmRow" class="hidden grid grid-cols-2 gap-2 mt-2">
+            <button id="confirmResetYes" class="btn-arcade btn-crimson py-2.5 text-xs">Yes, Wipe Save</button>
+            <button id="confirmResetNo" class="btn-arcade btn-glass-3d py-2.5 text-slate-200 text-xs">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==========================================================================
+       GAME ENGINE, TACTILE SFX, CURRENCY FLY-TO-HUD & SESSION MANAGER SCRIPT
+       ========================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         1. PREVENT ALL BROWSER PINCH-ZOOM / DOUBLE-TAP GESTURES ON MOBILE
+         ---------------------------------------------------------------------- */
+      document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('gestureend', (e) => e.preventDefault(), { passive: false });
+
+      let lastTouchEnd = 0;
+      document.addEventListener('touchend', (e) => {
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) {
+          e.preventDefault();
+        }
+        lastTouchEnd = now;
+      }, { passive: false });
+
+      /* ----------------------------------------------------------------------
+         2. GAME DATA DEFINITIONS (STAGES, MODELS, UPGRADES)
+         ---------------------------------------------------------------------- */
+      const STAGES = [
+        {
+          id: 1,
+          name: 'Kathmandu Foothills',
+          targetDistance: 1200,
+          speedMult: 1.0,
+          skyTop: '#0f172a',
+          skyBottom: '#1e3a5f',
+          mountainFar: '#1e293b',
+          mountainNear: '#0f172a',
+          accent: '#38bdf8',
+          rewardCoins: 150,
+          rewardDiamonds: 2
+        },
+        {
+          id: 2,
+          name: 'Namche Pine Valley',
+          targetDistance: 1800,
+          speedMult: 1.18,
+          skyTop: '#1a103c',
+          skyBottom: '#4c1d95',
+          mountainFar: '#2e1065',
+          mountainNear: '#170d33',
+          accent: '#f59e0b',
+          rewardCoins: 250,
+          rewardDiamonds: 3
+        },
+        {
+          id: 3,
+          name: 'Khumbu Glacier Pass',
+          targetDistance: 2500,
+          speedMult: 1.35,
+          skyTop: '#06202a',
+          skyBottom: '#0e7490',
+          mountainFar: '#155e75',
+          mountainNear: '#083344',
+          accent: '#22d3ee',
+          rewardCoins: 400,
+          rewardDiamonds: 5
+        },
+        {
+          id: 4,
+          name: 'Everest Death Zone',
+          targetDistance: 3400,
+          speedMult: 1.55,
+          skyTop: '#1f091d',
+          skyBottom: '#881337',
+          mountainFar: '#4c0519',
+          mountainNear: '#1c0612',
+          accent: '#fb7185',
+          rewardCoins: 650,
+          rewardDiamonds: 8
+        }
+      ];
+
+      const GLIDER_MODELS = [
+        {
+          id: 'garuda',
+          name: 'Garuda Wing',
+          desc: 'Agile bamboo & silk mountain glider.',
+          currency: 'coins',
+          price: 0,
+          primaryColor: '#38bdf8',
+          secondaryColor: '#f8fafc',
+          trailColor: 'rgba(56, 189, 248, 0.55)',
+          speedBonus: 'Balanced Handling',
+          agilityPct: 65,
+          magnetPct: 50
+        },
+        {
+          id: 'danphe',
+          name: 'Danphe Pheasant',
+          desc: 'Iridescent Himalayan bird-wing craft.',
+          currency: 'coins',
+          price: 450,
+          primaryColor: '#f59e0b',
+          secondaryColor: '#10b981',
+          trailColor: 'rgba(245, 158, 11, 0.6)',
+          speedBonus: '+25% Coin Magnet Radius',
+          agilityPct: 78,
+          magnetPct: 85
+        },
+        {
+          id: 'yeti_jet',
+          name: 'Sherpa Jet-Sled',
+          desc: 'Twin-thruster alpine rescue cruiser.',
+          currency: 'coins',
+          price: 1100,
+          primaryColor: '#f43f5e',
+          secondaryColor: '#fde047',
+          trailColor: 'rgba(244, 63, 94, 0.65)',
+          speedBonus: '+20% Maneuver Speed',
+          agilityPct: 95,
+          magnetPct: 65
+        },
+        {
+          id: 'vajra_phoenix',
+          name: 'Vajra Sky-Dragon',
+          desc: 'Mythic golden temple guardian vessel.',
+          currency: 'diamonds',
+          price: 12,
+          primaryColor: '#22d3ee',
+          secondaryColor: '#fbbf24',
+          trailColor: 'rgba(34, 211, 238, 0.75)',
+          speedBonus: 'Starts Every Run with Shield',
+          agilityPct: 92,
+          magnetPct: 95
+        }
+      ];
+
+      const UPGRADE_DEFS = [
+        {
+          id: 'magnet',
+          name: 'Golden Magnet',
+          icon: '🧲',
+          desc: 'Increases coin attraction duration',
+          baseCost: 150,
+          maxLevel: 5
+        },
+        {
+          id: 'shield',
+          name: 'Yak-Wool Barrier',
+          icon: '🛡️',
+          desc: 'Extends protective shield duration',
+          baseCost: 200,
+          maxLevel: 5
+        },
+        {
+          id: 'multiplier',
+          name: 'Stupa Blessing',
+          icon: '✨',
+          desc: 'Boosts score & coin value per pickup',
+          baseCost: 250,
+          maxLevel: 5
+        }
+      ];
+
+      /* ----------------------------------------------------------------------
+         3. PERSISTENT SAVE SESSION MANAGER (localStorage)
+         ---------------------------------------------------------------------- */
+      const STORAGE_KEY = 'everest_dash_session_v1';
+
+      const defaultSession = {
+        coins: 200,
+        diamonds: 5,
+        highScore: 0,
+        totalFlights: 0,
+        totalCoinsCollected: 0,
+        unlockedLevel: 1,
+        selectedLevel: 1,
+        unlockedModels: ['garuda'],
+        selectedModel: 'garuda',
+        upgrades: {
+          magnet: 1,
+          shield: 1,
+          multiplier: 1
+        },
+        lastDailyClaimDate: '',
+        audioMuted: false,
+        preferOnlineStream: true
+      };
+
+      let session = loadSession();
+
+      function loadSession() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultSession));
+          const parsed = JSON.parse(raw);
+          return {
+            ...JSON.parse(JSON.stringify(defaultSession)),
+            ...parsed,
+            upgrades: { ...defaultSession.upgrades, ...(parsed.upgrades || {}) }
+          };
+        } catch (err) {
+          console.warn('Session load fallback:', err);
+          return JSON.parse(JSON.stringify(defaultSession));
+        }
+      }
+
+      function saveSession(showFeedback = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+          if (showFeedback) showToast('💾', 'Progress Saved');
+        } catch (err) {
+          console.warn('Unable to save session:', err);
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         4. ONLINE NEPALI AUDIO + WEB AUDIO FOLK SYNTH + TACTILE BUTTON SFX
+         ---------------------------------------------------------------------- */
+      const NepaliAudioEngine = (() => {
+        const audioEl = document.getElementById('nepaliOnlineAudio');
+        const STREAM_URLS = [
+          'https://stream.zeno.fm/0r0xa792kwzuv',
+          'https://stream.zeno.fm/f3wvbbqmdg8uv'
+        ];
+
+        let streamIndex = 0;
+        let audioCtx = null;
+        let synthInterval = null;
+        let isPlayingBgm = false;
+        let usingSynthFallback = false;
+
+        const NEPALI_SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+        const MELODY_PATTERN = [0, 2, 3, 4, 5, 4, 3, 2, 3, 4, 5, 7, 5, 4, 3, 2];
+        let step = 0;
+
+        function ensureContext() {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        }
+
+        function startFolkSynth() {
+          stopOnlineStream();
+          usingSynthFallback = true;
+          updateAudioBadge();
+          if (synthInterval) return;
+
+          ensureContext();
+          synthInterval = setInterval(() => {
+            if (session.audioMuted || !isPlayingBgm || !audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            const noteIdx = MELODY_PATTERN[step % MELODY_PATTERN.length];
+            const freq = NEPALI_SCALE[noteIdx];
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.008, now + 0.18);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.055, now + 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.36);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.38);
+
+            if (step % 4 === 0 || step % 4 === 2) {
+              const drumOsc = audioCtx.createOscillator();
+              const drumGain = audioCtx.createGain();
+              drumOsc.type = 'triangle';
+              const baseFreq = step % 4 === 0 ? 115 : 165;
+              drumOsc.frequency.setValueAtTime(baseFreq, now);
+              drumOsc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+
+              drumGain.gain.setValueAtTime(0.09, now);
+              drumGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+              drumOsc.connect(drumGain);
+              drumGain.connect(audioCtx.destination);
+              drumOsc.start(now);
+              drumOsc.stop(now + 0.17);
+            }
+
+            step++;
+          }, 340);
+        }
+
+        function stopFolkSynth() {
+          if (synthInterval) {
+            clearInterval(synthInterval);
+            synthInterval = null;
+          }
+        }
+
+        function stopOnlineStream() {
+          try {
+            audioEl.pause();
+            audioEl.removeAttribute('src');
+          } catch (_) {}
+        }
+
+        function startOnlineStream() {
+          stopFolkSynth();
+          usingSynthFallback = false;
+          updateAudioBadge();
+
+          if (session.audioMuted) return;
+          audioEl.src = STREAM_URLS[streamIndex % STREAM_URLS.length];
+          audioEl.volume = 0.45;
+
+          const playPromise = audioEl.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(() => {
+              startFolkSynth();
+            });
+          }
+        }
+
+        audioEl.addEventListener('error', () => {
+          if (isPlayingBgm && !session.audioMuted) {
+            startFolkSynth();
+          }
+        });
+
+        function updateAudioBadge() {
+          const label = document.getElementById('audioModeLabel');
+          if (!label) return;
+          if (session.audioMuted) {
+            label.textContent = 'Muted';
+          } else if (session.preferOnlineStream && !usingSynthFallback) {
+            label.textContent = 'Nepali Live';
+          } else {
+            label.textContent = 'Bansuri Folk';
+          }
+        }
+
+        function startMusic() {
+          isPlayingBgm = true;
+          ensureContext();
+          if (session.audioMuted) {
+            updateAudioBadge();
+            return;
+          }
+          if (session.preferOnlineStream) {
+            startOnlineStream();
+          } else {
+            startFolkSynth();
+          }
+        }
+
+        function toggleMute() {
+          session.audioMuted = !session.audioMuted;
+          saveSession();
+          document.getElementById('muteIcon').textContent = session.audioMuted ? '🔇' : '🔊';
+          if (session.audioMuted) {
+            stopOnlineStream();
+            stopFolkSynth();
+          } else if (isPlayingBgm) {
+            startMusic();
+          }
+          updateAudioBadge();
+        }
+
+        function toggleMode() {
+          session.preferOnlineStream = !session.preferOnlineStream;
+          saveSession();
+          if (!session.audioMuted && isPlayingBgm) {
+            startMusic();
+          } else {
+            updateAudioBadge();
+          }
+          showToast('🎶', session.preferOnlineStream ? 'Online Nepali Radio Mode' : 'Built-in Bansuri Synth Mode');
+        }
+
+        // Tactile Web Audio Micro-SFX for buttons & pickups
+        function playSfx(type) {
+          if (session.audioMuted) return;
+          ensureContext();
+          if (!audioCtx) return;
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'tap') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.045);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.start(now);
+            osc.stop(now + 0.055);
+          } else if (type === 'coin') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, now);
+            osc.frequency.exponentialRampToValueAtTime(1320, now + 0.09);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            osc.start(now);
+            osc.stop(now + 0.12);
+          } else if (type === 'diamond') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(1046.5, now);
+            osc.frequency.setValueAtTime(1318.5, now + 0.06);
+            osc.frequency.setValueAtTime(1567.98, now + 0.12);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.start(now);
+            osc.stop(now + 0.25);
+          } else if (type === 'powerup') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.exponentialRampToValueAtTime(980, now + 0.22);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.start(now);
+            osc.stop(now + 0.25);
+          } else if (type === 'crash') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.32);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+            osc.start(now);
+            osc.stop(now + 0.35);
+          } else if (type === 'levelup') {
+            osc.type = 'triangle';
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+              osc.frequency.setValueAtTime(f, now + idx * 0.08);
+            });
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            osc.start(now);
+            osc.stop(now + 0.44);
+          }
+        }
+
+        return { startMusic, toggleMute, toggleMode, playSfx, updateAudioBadge };
+      })();
+
+      // Global Tactile Button Tap Sound Listener
+      document.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.btn-arcade')) {
+          NepaliAudioEngine.playSfx('tap');
+        }
+      });
+
+      /* ----------------------------------------------------------------------
+         5. ANIMATED ROLLING CURRENCY COUNTERS & FLY-TO-WALLET VFX
+         ---------------------------------------------------------------------- */
+      const displayedCurrency = {
+        coins: session.coins,
+        diamonds: session.diamonds
+      };
+
+      function animateCurrencyCounters() {
+        const coinDiff = session.coins - displayedCurrency.coins;
+        if (Math.abs(coinDiff) > 0.1) {
+          displayedCurrency.coins += coinDiff * 0.22;
+          if (Math.abs(coinDiff) < 1) displayedCurrency.coins = session.coins;
+          const val = Math.round(displayedCurrency.coins).toLocaleString();
+          const mCoin = document.getElementById('menuCoins');
+          const hCoin = document.getElementById('hudCoins');
+          const sCoin = document.getElementById('shopCoins');
+          const vCoin = document.getElementById('vaultCoins');
+          if (mCoin) mCoin.textContent = val;
+          if (hCoin) hCoin.textContent = val;
+          if (sCoin) sCoin.textContent = val;
+          if (vCoin) vCoin.textContent = val;
+        }
+
+        const diaDiff = session.diamonds - displayedCurrency.diamonds;
+        if (Math.abs(diaDiff) > 0.05) {
+          displayedCurrency.diamonds += diaDiff * 0.22;
+          if (Math.abs(diaDiff) < 0.5) displayedCurrency.diamonds = session.diamonds;
+          const val = Math.round(displayedCurrency.diamonds).toLocaleString();
+          const mDia = document.getElementById('menuDiamonds');
+          const hDia = document.getElementById('hudDiamonds');
+          const sDia = document.getElementById('shopDiamonds');
+          const vDia = document.getElementById('vaultDiamonds');
+          if (mDia) mDia.textContent = val;
+          if (hDia) hDia.textContent = val;
+          if (sDia) sDia.textContent = val;
+          if (vDia) vDia.textContent = val;
+        }
+      }
+
+      function pulseCurrencyPill(elementId) {
+        const el = document.getElementById(elementId);
+        if (!el) return;
+        el.classList.remove('currency-pop');
+        void el.offsetWidth;
+        el.classList.add('currency-pop');
+      }
+
+      /* ----------------------------------------------------------------------
+         6. CANVAS SETUP & RESPONSIVE SCALING
+         ---------------------------------------------------------------------- */
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = 360;
+      let height = 740;
+      let dpr = 1;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      /* ----------------------------------------------------------------------
+         7. GAME STATE & ENTITIES (Including Fly-to-HUD Tokens & Floating Popups)
+         ---------------------------------------------------------------------- */
+      const gameState = {
+        mode: 'SPLASH',
+        score: 0,
+        distance: 0,
+        runCoins: 0,
+        runDiamonds: 0,
+        speed: 310,
+        cameraShake: 0,
+        bgOffsetFar: 0,
+        bgOffsetNear: 0,
+        snowflakes: [],
+        obstacles: [],
+        collectibles: [],
+        particles: [],
+        floatingTexts: [],
+        flyingTokens: [],
+        spawnTimer: 0,
+        collectibleTimer: 0,
+        powerups: {
+          shield: 0,
+          magnet: 0,
+          multiplier: 0
+        },
+        player: {
+          x: 180,
+          y: 560,
+          targetX: 180,
+          radius: 22,
+          tilt: 0,
+          trail: []
+        }
+      };
+
+      function initSnow() {
+        gameState.snowflakes = Array.from({ length: 45 }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1.2 + Math.random() * 2.4,
+          speedY: 35 + Math.random() * 75,
+          drift: (Math.random() - 0.5) * 30
+        }));
+      }
+      initSnow();
+
+      function getCurrentStage() {
+        return STAGES.find((s) => s.id === session.selectedLevel) || STAGES[0];
+      }
+
+      function getSelectedModel() {
+        return GLIDER_MODELS.find((m) => m.id === session.selectedModel) || GLIDER_MODELS[0];
+      }
+
+      /* ----------------------------------------------------------------------
+         8. TOUCH & KEYBOARD CONTROLS
+         ---------------------------------------------------------------------- */
+      let isPointerDown = false;
+      let lastPointerX = 0;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (gameState.mode !== 'PLAYING') return;
+        isPointerDown = true;
+        lastPointerX = e.clientX;
+        const rect = canvas.getBoundingClientRect();
+        const tapX = e.clientX - rect.left;
+        gameState.player.targetX = Math.max(34, Math.min(width - 34, tapX));
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isPointerDown || gameState.mode !== 'PLAYING') return;
+        const deltaX = e.clientX - lastPointerX;
+        lastPointerX = e.clientX;
+        gameState.player.targetX = Math.max(34, Math.min(width - 34, gameState.player.targetX + deltaX * 1.25));
+      });
+
+      window.addEventListener('pointerup', () => {
+        isPointerDown = false;
+      });
+
+      const keys = { left: false, right: false };
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+        if (e.key === 'Escape' && gameState.mode === 'PLAYING') pauseGame();
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      });
+
+      /* ----------------------------------------------------------------------
+         9. CUSTOM CANVAS ARTWORK & FLY-TO-WALLET VFX
+         ---------------------------------------------------------------------- */
+      function drawBackground(dt) {
+        const stage = getCurrentStage();
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+        skyGrad.addColorStop(0, stage.skyTop);
+        skyGrad.addColorStop(1, stage.skyBottom);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        const sunX = width * 0.72;
+        const sunY = height * 0.2;
+        const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 95);
+        sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+        sunGlow.addColorStop(0.4, 'rgba(251, 191, 36, 0.22)');
+        sunGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 95, 0, Math.PI * 2);
+        ctx.fill();
+
+        const scrollSpeed = gameState.mode === 'PLAYING' ? gameState.speed : 70;
+        gameState.bgOffsetFar = (gameState.bgOffsetFar + scrollSpeed * 0.14 * dt) % 240;
+        gameState.bgOffsetNear = (gameState.bgOffsetNear + scrollSpeed * 0.32 * dt) % 200;
+
+        ctx.fillStyle = stage.mountainFar;
+        for (let y = -240; y < height + 240; y += 240) {
+          const drawY = y + gameState.bgOffsetFar;
+          ctx.beginPath();
+          ctx.moveTo(0, drawY);
+          ctx.lineTo(width * 0.35, drawY + 90);
+          ctx.lineTo(0, drawY + 210);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(width, drawY + 60);
+          ctx.lineTo(width * 0.62, drawY + 150);
+          ctx.lineTo(width, drawY + 250);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.fillStyle = stage.mountainNear;
+        ctx.fillRect(0, 0, 16, height);
+        ctx.fillRect(width - 16, 0, 16, height);
+
+        for (let y = -200; y < height + 200; y += 200) {
+          const drawY = y + gameState.bgOffsetNear;
+          ctx.beginPath();
+          ctx.moveTo(0, drawY);
+          ctx.lineTo(38, drawY + 75);
+          ctx.lineTo(14, drawY + 165);
+          ctx.lineTo(0, drawY + 165);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(width, drawY + 40);
+          ctx.lineTo(width - 42, drawY + 115);
+          ctx.lineTo(width - 14, drawY + 195);
+          ctx.lineTo(width, drawY + 195);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        for (const flake of gameState.snowflakes) {
+          flake.y += (flake.speedY + scrollSpeed * 0.25) * dt;
+          flake.x += flake.drift * dt;
+          if (flake.y > height) {
+            flake.y = -5;
+            flake.x = Math.random() * width;
+          }
+          if (flake.x < 0) flake.x = width;
+          if (flake.x > width) flake.x = 0;
+
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawPlayer() {
+        const p = gameState.player;
+        const model = getSelectedModel();
+
+        for (let i = 0; i < p.trail.length; i++) {
+          const pt = p.trail[i];
+          const alpha = (i / p.trail.length) * 0.5;
+          ctx.fillStyle = model.trailColor.replace(/[\d.]+\)$/, `${alpha})`);
+          ctx.beginPath();
+          ctx.arc(pt.x - 14, pt.y + 14, 3 * (i / p.trail.length), 0, Math.PI * 2);
+          ctx.arc(pt.x + 14, pt.y + 14, 3 * (i / p.trail.length), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.tilt);
+
+        if (gameState.powerups.shield > 0) {
+          const pulse = 1 + Math.sin(Date.now() * 0.01) * 0.06;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 3;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 34 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        if (gameState.powerups.magnet > 0) {
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(0, 0, 42, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        ctx.fillStyle = model.primaryColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -26);
+        ctx.lineTo(30, 14);
+        ctx.lineTo(10, 10);
+        ctx.lineTo(0, 22);
+        ctx.lineTo(-10, 10);
+        ctx.lineTo(-30, 14);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = model.secondaryColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.lineTo(18, 10);
+        ctx.lineTo(0, 6);
+        ctx.lineTo(-18, 10);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 6, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, -4, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawObstacle(obs) {
+        ctx.save();
+        ctx.translate(obs.x, obs.y);
+
+        if (obs.type === 'boulder') {
+          ctx.rotate(obs.rotation);
+          ctx.fillStyle = '#475569';
+          ctx.beginPath();
+          ctx.arc(0, 0, obs.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.arc(-3, -4, obs.radius * 0.65, Math.PI, Math.PI * 2);
+          ctx.fill();
+        } else if (obs.type === 'ice_spire') {
+          ctx.fillStyle = '#22d3ee';
+          ctx.beginPath();
+          ctx.moveTo(0, obs.radius + 6);
+          ctx.lineTo(obs.radius * 0.85, -obs.radius);
+          ctx.lineTo(-obs.radius * 0.85, -obs.radius);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#cffafe';
+          ctx.beginPath();
+          ctx.moveTo(0, obs.radius + 6);
+          ctx.lineTo(obs.radius * 0.35, -obs.radius);
+          ctx.lineTo(-obs.radius * 0.25, -obs.radius);
+          ctx.closePath();
+          ctx.fill();
+        } else if (obs.type === 'drone') {
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.roundRect(-obs.radius, -10, obs.radius * 2, 20, 8);
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(0, 0, 5, 0, Math.PI * 2);
+          ctx.fill();
+          const rotorW = 14 + Math.sin(Date.now() * 0.05) * 6;
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-obs.radius - rotorW / 2, -14);
+          ctx.lineTo(-obs.radius + rotorW / 2, -14);
+          ctx.moveTo(obs.radius - rotorW / 2, -14);
+          ctx.lineTo(obs.radius + rotorW / 2, -14);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawCollectible(item) {
+        ctx.save();
+        ctx.translate(item.x, item.y);
+
+        if (item.type === 'coin') {
+          const scaleX = 0.58 + Math.abs(Math.sin(Date.now() * 0.006 + item.phase)) * 0.42;
+          ctx.scale(scaleX, 1);
+          // Outer golden rim
+          const grad = ctx.createLinearGradient(-12, -12, 12, 12);
+          grad.addColorStop(0, '#fef08a');
+          grad.addColorStop(0.5, '#f59e0b');
+          grad.addColorStop(1, '#b45309');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fef9c3';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+          // Inner mandala diamond
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath();
+          ctx.moveTo(0, -6);
+          ctx.lineTo(4, 0);
+          ctx.lineTo(0, 6);
+          ctx.lineTo(-4, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else if (item.type === 'diamond') {
+          const pulse = 1 + Math.sin(Date.now() * 0.008) * 0.14;
+          ctx.scale(pulse, pulse);
+          // Sparkling halo
+          ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 19, 0, Math.PI * 2);
+          ctx.fill();
+
+          const dGrad = ctx.createLinearGradient(-12, -14, 12, 14);
+          dGrad.addColorStop(0, '#67e8f9');
+          dGrad.addColorStop(0.55, '#06b6d4');
+          dGrad.addColorStop(1, '#2563eb');
+          ctx.fillStyle = dGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, -15);
+          ctx.lineTo(13, -2);
+          ctx.lineTo(0, 15);
+          ctx.lineTo(-13, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#cffafe';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(236, 254, 255, 0.6)';
+          ctx.beginPath();
+          ctx.moveTo(0, -15);
+          ctx.lineTo(6, -2);
+          ctx.lineTo(0, 4);
+          ctx.lineTo(-6, -2);
+          ctx.closePath();
+          ctx.fill();
+        } else if (item.type === 'shield') {
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.font = '14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🛡️', 0, 1);
+        } else if (item.type === 'magnet') {
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.arc(0, 0, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fde68a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.font = '14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🧲', 0, 1);
+        }
+
+        ctx.restore();
+      }
+
+      function spawnParticles(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 50 + Math.random() * 160;
+          gameState.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            color,
+            size: 2.5 + Math.random() * 3
+          });
+        }
+      }
+
+      function spawnFloatingText(x, y, text, color) {
+        gameState.floatingTexts.push({
+          x,
+          y,
+          text,
+          color,
+          life: 0.75,
+          maxLife: 0.75
+        });
+      }
+
+      // Spawn animated Coin/Diamond token that flies from pickup point into the top-right HUD counter
+      function spawnFlyingToken(startX, startY, type) {
+        const targetId = type === 'coin' ? 'hudCoinPill' : 'hudDiamondPill';
+        const targetEl = document.getElementById(targetId);
+        let targetX = width - 48;
+        let targetY = type === 'coin' ? 28 : 54;
+
+        if (targetEl) {
+          const canvasRect = canvas.getBoundingClientRect();
+          const pillRect = targetEl.getBoundingClientRect();
+          targetX = pillRect.left - canvasRect.left + 14;
+          targetY = pillRect.top - canvasRect.top + pillRect.height / 2;
+        }
+
+        gameState.flyingTokens.push({
+          startX,
+          startY,
+          ctrlX: (startX + targetX) * 0.5 + (Math.random() - 0.5) * 90,
+          ctrlY: Math.min(startY, targetY) - 40,
+          targetX,
+          targetY,
+          progress: 0,
+          type
+        });
+      }
+
+      function updateAndDrawVfx(dt) {
+        // Particles
+        for (let i = gameState.particles.length - 1; i >= 0; i--) {
+          const pt = gameState.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            gameState.particles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating "+1" / "💎 +1" Popups
+        for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = gameState.floatingTexts[i];
+          ft.y -= 48 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) {
+            gameState.floatingTexts.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+          ctx.font = '800 14px "Outfit", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#020617';
+          ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        // Quadratic Bezier Fly-to-Wallet Tokens
+        for (let i = gameState.flyingTokens.length - 1; i >= 0; i--) {
+          const tok = gameState.flyingTokens[i];
+          tok.progress += dt * 2.4;
+          if (tok.progress >= 1) {
+            pulseCurrencyPill(tok.type === 'coin' ? 'hudCoinPill' : 'hudDiamondPill');
+            gameState.flyingTokens.splice(i, 1);
+            continue;
+          }
+          const t = 1 - Math.pow(1 - tok.progress, 2);
+          const invT = 1 - t;
+          const x = invT * invT * tok.startX + 2 * invT * t * tok.ctrlX + t * t * tok.targetX;
+          const y = invT * invT * tok.startY + 2 * invT * t * tok.ctrlY + t * t * tok.targetY;
+
+          ctx.save();
+          ctx.translate(x, y);
+          const scale = 1 - t * 0.35;
+          ctx.scale(scale, scale);
+
+          if (tok.type === 'coin') {
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(0, 0, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#22d3ee';
+            ctx.beginPath();
+            ctx.moveTo(0, -10);
+            ctx.lineTo(9, 0);
+            ctx.lineTo(0, 10);
+            ctx.lineTo(-9, 0);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         10. GAMEPLAY SIMULATION LOOP
+         ---------------------------------------------------------------------- */
+      function resetRunEntities() {
+        const stage = getCurrentStage();
+        const model = getSelectedModel();
+
+        gameState.score = 0;
+        gameState.distance = 0;
+        gameState.runCoins = 0;
+        gameState.runDiamonds = 0;
+        gameState.speed = 320 * stage.speedMult;
+        gameState.obstacles = [];
+        gameState.collectibles = [];
+        gameState.particles = [];
+        gameState.floatingTexts = [];
+        gameState.flyingTokens = [];
+        gameState.spawnTimer = 0.5;
+        gameState.collectibleTimer = 0.3;
+
+        gameState.powerups.shield = model.id === 'vajra_phoenix' ? 6 + session.upgrades.shield * 1.5 : 0;
+        gameState.powerups.magnet = 0;
+        gameState.powerups.multiplier = 0;
+
+        gameState.player.x = width / 2;
+        gameState.player.targetX = width / 2;
+        gameState.player.y = height * 0.78;
+        gameState.player.tilt = 0;
+        gameState.player.trail = [];
+      }
+
+      function spawnObstacle() {
+        const stage = getCurrentStage();
+        const margin = 44;
+        const x = margin + Math.random() * (width - margin * 2);
+        const types = ['boulder', 'ice_spire'];
+        if (stage.id >= 2) types.push('drone');
+        const type = types[Math.floor(Math.random() * types.length)];
+
+        gameState.obstacles.push({
+          x,
+          y: -40,
+          type,
+          radius: type === 'boulder' ? 22 : type === 'ice_spire' ? 19 : 21,
+          vx: type === 'drone' ? (Math.random() < 0.5 ? -85 : 85) : 0,
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 3
+        });
+      }
+
+      function spawnCollectibleWave() {
+        const margin = 48;
+        const baseX = margin + Math.random() * (width - margin * 2);
+        const roll = Math.random();
+
+        if (roll < 0.11) {
+          gameState.collectibles.push({ x: baseX, y: -30, type: 'diamond', phase: 0 });
+        } else if (roll < 0.19) {
+          const pType = Math.random() < 0.5 ? 'shield' : 'magnet';
+          gameState.collectibles.push({ x: baseX, y: -30, type: pType, phase: 0 });
+        } else {
+          const count = 3 + Math.floor(Math.random() * 2);
+          for (let i = 0; i < count; i++) {
+            gameState.collectibles.push({
+              x: Math.max(margin, Math.min(width - margin, baseX + Math.sin(i * 0.7) * 28)),
+              y: -30 - i * 36,
+              type: 'coin',
+              phase: i * 0.5
+            });
+          }
+        }
+      }
+
+      function updateGameplay(dt) {
+        const stage = getCurrentStage();
+        const model = getSelectedModel();
+        const p = gameState.player;
+
+        const keySpeed = model.id === 'yeti_jet' ? 430 : 360;
+        if (keys.left) p.targetX = Math.max(34, p.targetX - keySpeed * dt);
+        if (keys.right) p.targetX = Math.min(width - 34, p.targetX + keySpeed * dt);
+
+        const prevX = p.x;
+        p.x += (p.targetX - p.x) * Math.min(1, dt * 15);
+        p.y = height * 0.78;
+        p.tilt = Math.max(-0.42, Math.min(0.42, (p.x - prevX) * 0.045));
+
+        p.trail.push({ x: p.x, y: p.y });
+        if (p.trail.length > 14) p.trail.shift();
+
+        gameState.speed = Math.min(680, gameState.speed + 4.5 * dt);
+        const distStep = gameState.speed * dt * 0.22;
+        gameState.distance += distStep;
+        gameState.score += distStep * (1 + (session.upgrades.multiplier - 1) * 0.25);
+
+        if (gameState.powerups.shield > 0) gameState.powerups.shield = Math.max(0, gameState.powerups.shield - dt);
+        if (gameState.powerups.magnet > 0) gameState.powerups.magnet = Math.max(0, gameState.powerups.magnet - dt);
+
+        if (gameState.distance >= stage.targetDistance) {
+          completeCurrentStage();
+          return;
+        }
+
+        gameState.spawnTimer -= dt;
+        if (gameState.spawnTimer <= 0) {
+          spawnObstacle();
+          gameState.spawnTimer = Math.max(0.42, 1.05 / stage.speedMult - gameState.distance * 0.00012);
+        }
+
+        gameState.collectibleTimer -= dt;
+        if (gameState.collectibleTimer <= 0) {
+          spawnCollectibleWave();
+          gameState.collectibleTimer = 1.15;
+        }
+
+        for (let i = gameState.obstacles.length - 1; i >= 0; i--) {
+          const obs = gameState.obstacles[i];
+          obs.y += gameState.speed * dt;
+          obs.x += obs.vx * dt;
+          obs.rotation += obs.rotSpeed * dt;
+
+          if (obs.x < 36 || obs.x > width - 36) obs.vx *= -1;
+
+          const dx = obs.x - p.x;
+          const dy = obs.y - p.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < obs.radius + p.radius - 5) {
+            if (gameState.powerups.shield > 0) {
+              gameState.obstacles.splice(i, 1);
+              spawnParticles(obs.x, obs.y, '#38bdf8', 18);
+              spawnFloatingText(obs.x, obs.y, 'SHIELD SMASH!', '#7dd3fc');
+              NepaliAudioEngine.playSfx('powerup');
+              gameState.cameraShake = 0.2;
+              continue;
+            } else {
+              triggerGameOver();
+              return;
+            }
+          }
+
+          if (obs.y > height + 60) {
+            gameState.obstacles.splice(i, 1);
+          }
+        }
+
+        const magnetActive = gameState.powerups.magnet > 0;
+        const magnetRadius = model.id === 'danphe' ? 205 : 155;
+
+        for (let i = gameState.collectibles.length - 1; i >= 0; i--) {
+          const item = gameState.collectibles[i];
+          item.y += gameState.speed * 0.92 * dt;
+
+          if (magnetActive && (item.type === 'coin' || item.type === 'diamond')) {
+            const dx = p.x - item.x;
+            const dy = p.y - item.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < magnetRadius && dist > 1) {
+              item.x += (dx / dist) * 450 * dt;
+              item.y += (dy / dist) * 450 * dt;
+            }
+          }
+
+          const distToPlayer = Math.hypot(item.x - p.x, item.y - p.y);
+          if (distToPlayer < p.radius + 16) {
+            if (item.type === 'coin') {
+              const coinValue = session.upgrades.multiplier;
+              gameState.runCoins += coinValue;
+              session.coins += coinValue;
+              session.totalCoinsCollected += coinValue;
+              gameState.score += 25 * coinValue;
+              spawnParticles(item.x, item.y, '#fbbf24', 9);
+              spawnFloatingText(item.x, item.y - 12, `+${coinValue}`, '#fde047');
+              spawnFlyingToken(item.x, item.y, 'coin');
+              NepaliAudioEngine.playSfx('coin');
+            } else if (item.type === 'diamond') {
+              gameState.runDiamonds += 1;
+              session.diamonds += 1;
+              gameState.score += 150;
+              spawnParticles(item.x, item.y, '#22d3ee', 16);
+              spawnFloatingText(item.x, item.y - 14, '💎 +1', '#67e8f9');
+              spawnFlyingToken(item.x, item.y, 'diamond');
+              NepaliAudioEngine.playSfx('diamond');
+            } else if (item.type === 'shield') {
+              gameState.powerups.shield = 5 + session.upgrades.shield * 1.5;
+              spawnParticles(item.x, item.y, '#38bdf8', 14);
+              spawnFloatingText(item.x, item.y - 12, 'SHIELD UP', '#7dd3fc');
+              NepaliAudioEngine.playSfx('powerup');
+              showToast('🛡️', 'Yak-Wool Shield Active!');
+            } else if (item.type === 'magnet') {
+              gameState.powerups.magnet = 6 + session.upgrades.magnet * 1.8;
+              spawnParticles(item.x, item.y, '#f59e0b', 14);
+              spawnFloatingText(item.x, item.y - 12, 'MAGNET ON', '#fcd34d');
+              NepaliAudioEngine.playSfx('powerup');
+              showToast('🧲', 'Golden Magnet Active!');
+            }
+
+            gameState.collectibles.splice(i, 1);
+            continue;
+          }
+
+          if (item.y > height + 40) {
+            gameState.collectibles.splice(i, 1);
+          }
+        }
+
+        updateGameplayHud();
+      }
+
+      /* ----------------------------------------------------------------------
+         11. UI SYNCHRONIZATION & MODAL CONTROLLERS
+         ---------------------------------------------------------------------- */
+      function updateGameplayHud() {
+        const stage = getCurrentStage();
+        document.getElementById('hudScore').textContent = Math.floor(gameState.score).toLocaleString();
+        document.getElementById('hudLevelNum').textContent = stage.id;
+        document.getElementById('hudLevelName').textContent = stage.name;
+
+        const pct = Math.min(100, (gameState.distance / stage.targetDistance) * 100);
+        document.getElementById('hudLevelProgress').style.width = `${pct}%`;
+
+        const bar = document.getElementById('activePowerupsBar');
+        let badgesHtml = '';
+        if (gameState.powerups.shield > 0) {
+          badgesHtml += `<span class="glass-pill px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-sky-300 border-sky-400/35">🛡️ ${gameState.powerups.shield.toFixed(1)}s</span>`;
+        }
+        if (gameState.powerups.magnet > 0) {
+          badgesHtml += `<span class="glass-pill px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-amber-300 border-amber-400/35">🧲 ${gameState.powerups.magnet.toFixed(1)}s</span>`;
+        }
+        bar.innerHTML = badgesHtml;
+      }
+
+      function refreshMenuUI() {
+        const stage = getCurrentStage();
+        const model = getSelectedModel();
+
+        document.getElementById('menuHighScore').textContent = Math.floor(session.highScore).toLocaleString();
+        document.getElementById('menuLevelNum').textContent = stage.id;
+        document.getElementById('menuLevelName').textContent = stage.name;
+        document.getElementById('menuSelectedModel').textContent = model.name;
+        document.getElementById('muteIcon').textContent = session.audioMuted ? '🔇' : '🔊';
+        NepaliAudioEngine.updateAudioBadge();
+
+        // Update Daily Chest status badge
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const claimedToday = session.lastDailyClaimDate === todayStr;
+        const badgeText = document.getElementById('dailyChestBadgeText');
+        if (badgeText) {
+          badgeText.textContent = claimedToday ? 'Treasury & Gem Forge' : 'Claim Daily Gift! 🎁';
+        }
+      }
+
+      function showOnlyOverlay(overlayId) {
+        const overlays = [
+          'mainMenuOverlay',
+          'gameplayHud',
+          'pauseModal',
+          'levelCompleteModal',
+          'gameOverModal',
+          'shopModal',
+          'levelsModal',
+          'vaultModal',
+          'profileModal'
+        ];
+        overlays.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', id !== overlayId);
+        });
+      }
+
+      function startNewRun() {
+        resetRunEntities();
+        gameState.mode = 'PLAYING';
+        showOnlyOverlay('gameplayHud');
+        updateGameplayHud();
+        NepaliAudioEngine.startMusic();
+      }
+
+      function pauseGame() {
+        if (gameState.mode !== 'PLAYING') return;
+        gameState.mode = 'PAUSED';
+        document.getElementById('pauseModal').classList.remove('hidden');
+      }
+
+      function resumeGame() {
+        if (gameState.mode !== 'PAUSED') return;
+        gameState.mode = 'PLAYING';
+        document.getElementById('pauseModal').classList.add('hidden');
+      }
+
+      function completeCurrentStage() {
+        gameState.mode = 'LEVEL_COMPLETE';
+        const stage = getCurrentStage();
+
+        session.coins += stage.rewardCoins;
+        session.diamonds += stage.rewardDiamonds;
+        session.totalCoinsCollected += stage.rewardCoins;
+        session.totalFlights += 1;
+        if (gameState.score > session.highScore) session.highScore = Math.floor(gameState.score);
+
+        if (stage.id < STAGES.length) {
+          session.unlockedLevel = Math.max(session.unlockedLevel, stage.id + 1);
+          session.selectedLevel = stage.id + 1;
+        }
+        saveSession(true);
+        NepaliAudioEngine.playSfx('levelup');
+
+        document.getElementById('lcTitle').textContent = `${stage.name} Cleared!`;
+        document.getElementById('lcBonusCoins').textContent = stage.rewardCoins;
+        document.getElementById('lcBonusDiamonds').textContent = stage.rewardDiamonds;
+        showOnlyOverlay('levelCompleteModal');
+      }
+
+      function triggerGameOver() {
+        gameState.mode = 'GAME_OVER';
+        gameState.cameraShake = 0.35;
+        spawnParticles(gameState.player.x, gameState.player.y, '#f43f5e', 26);
+        NepaliAudioEngine.playSfx('crash');
+
+        session.totalFlights += 1;
+        if (gameState.score > session.highScore) {
+          session.highScore = Math.floor(gameState.score);
+        }
+        saveSession();
+
+        document.getElementById('goScore').textContent = Math.floor(gameState.score).toLocaleString();
+        document.getElementById('goCoins').textContent = `+${gameState.runCoins}`;
+        document.getElementById('goDiamonds').textContent = `+${gameState.runDiamonds}`;
+
+        const reviveBtn = document.getElementById('reviveBtn');
+        if (session.diamonds >= 3) {
+          reviveBtn.disabled = false;
+          reviveBtn.classList.remove('opacity-45');
+        } else {
+          reviveBtn.disabled = true;
+          reviveBtn.classList.add('opacity-45');
+        }
+
+        showOnlyOverlay('gameOverModal');
+      }
+
+      function reviveWithDiamonds() {
+        if (session.diamonds < 3) {
+          const btn = document.getElementById('reviveBtn');
+          btn.classList.remove('shake-error');
+          void btn.offsetWidth;
+          btn.classList.add('shake-error');
+          showToast('💎', 'Need 3 Diamonds to Revive');
+          return;
+        }
+        session.diamonds -= 3;
+        saveSession();
+        gameState.obstacles = [];
+        gameState.powerups.shield = 5;
+        gameState.mode = 'PLAYING';
+        showOnlyOverlay('gameplayHud');
+        NepaliAudioEngine.playSfx('powerup');
+        showToast('💎', 'Revived with Protective Shield!');
+      }
+
+      /* ----------------------------------------------------------------------
+         12. RENDER HANGAR / SHOP, STAGES, VAULT & PROFILE MODALS
+         ---------------------------------------------------------------------- */
+      function renderShopModal() {
+        document.getElementById('shopCoins').textContent = session.coins.toLocaleString();
+        document.getElementById('shopDiamonds').textContent = session.diamonds.toLocaleString();
+
+        const modelsGrid = document.getElementById('modelsGrid');
+        modelsGrid.innerHTML = GLIDER_MODELS.map((m) => {
+          const unlocked = session.unlockedModels.includes(m.id);
+          const equipped = session.selectedModel === m.id;
+          const priceTag = m.currency === 'coins' ? `🪙 ${m.price}` : `💎 ${m.price}`;
+          const buyBtnClass = m.currency === 'coins' ? 'btn-primary-gold' : 'btn-diamond';
+
+          let btnHtml = '';
+          if (equipped) {
+            btnHtml = `<span class="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold">✓ Equipped</span>`;
+          } else if (unlocked) {
+            btnHtml = `<button data-equip-model="${m.id}" class="btn-arcade btn-emerald px-4 py-2 text-xs uppercase">Equip</button>`;
+          } else {
+            btnHtml = `<button data-buy-model="${m.id}" class="btn-arcade ${buyBtnClass} px-3.5 py-2 text-xs uppercase">Unlock ${priceTag}</button>`;
+          }
+
+          return `
+            <div class="glass-panel p-4 rounded-2xl space-y-3 ${equipped ? 'border-sky-400/55' : ''}">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-inner" style="background: ${m.primaryColor}25; border: 1.5px solid ${m.primaryColor}77">
+                    <span class="text-2xl">🪁</span>
+                  </div>
+                  <div>
+                    <div class="text-sm font-black text-white">${m.name}</div>
+                    <div class="text-[11px] text-slate-400">${m.desc}</div>
+                    <div class="text-[10px] font-bold text-sky-300 mt-0.5">${m.speedBonus}</div>
+                  </div>
+                </div>
+                <div class="shrink-0">${btnHtml}</div>
+              </div>
+
+              <!-- Stat Bars -->
+              <div class="grid grid-cols-2 gap-3 pt-1 border-t border-white/10 text-[10px]">
+                <div>
+                  <div class="flex justify-between text-slate-400 font-semibold mb-1">
+                    <span>Agility</span><span>${m.agilityPct}%</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                    <div class="h-full rounded-full bg-sky-400" style="width: ${m.agilityPct}%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-slate-400 font-semibold mb-1">
+                    <span>Aura Pull</span><span>${m.magnetPct}%</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-slate-900 overflow-hidden">
+                    <div class="h-full rounded-full bg-amber-400" style="width: ${m.magnetPct}%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const upgradesGrid = document.getElementById('upgradesGrid');
+        upgradesGrid.innerHTML = UPGRADE_DEFS.map((u) => {
+          const lvl = session.upgrades[u.id] || 1;
+          const isMax = lvl >= u.maxLevel;
+          const cost = u.baseCost * lvl;
+
+          return `
+            <div class="glass-panel p-3.5 rounded-2xl flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/35 flex items-center justify-center text-xl shrink-0">
+                  ${u.icon}
+                </div>
+                <div>
+                  <div class="text-sm font-extrabold text-white">${u.name} <span class="text-xs text-amber-300 font-hud">Lv.${lvl}/${u.maxLevel}</span></div>
+                  <div class="text-[11px] text-slate-400">${u.desc}</div>
+                </div>
+              </div>
+              <div class="shrink-0">
+                ${isMax
+                  ? `<span class="px-3.5 py-2 rounded-xl bg-white/10 text-slate-300 text-xs font-extrabold">MAXED</span>`
+                  : `<button data-upgrade-id="${u.id}" class="btn-arcade btn-primary-gold px-3.5 py-2 text-xs uppercase">🪙 ${cost}</button>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('shopModal').addEventListener('click', (e) => {
+        const equipBtn = e.target.closest('[data-equip-model]');
+        if (equipBtn) {
+          session.selectedModel = equipBtn.getAttribute('data-equip-model');
+          saveSession(true);
+          renderShopModal();
+          refreshMenuUI();
+          return;
+        }
+
+        const buyBtn = e.target.closest('[data-buy-model]');
+        if (buyBtn) {
+          const buyId = buyBtn.getAttribute('data-buy-model');
+          const model = GLIDER_MODELS.find((m) => m.id === buyId);
+          if (!model) return;
+          if (model.currency === 'coins') {
+            if (session.coins < model.price) {
+              buyBtn.classList.remove('shake-error');
+              void buyBtn.offsetWidth;
+              buyBtn.classList.add('shake-error');
+              showToast('🪙', 'Not enough Coins!');
+              return;
+            }
+            session.coins -= model.price;
+          } else {
+            if (session.diamonds < model.price) {
+              buyBtn.classList.remove('shake-error');
+              void buyBtn.offsetWidth;
+              buyBtn.classList.add('shake-error');
+              showToast('💎', 'Not enough Diamonds!');
+              return;
+            }
+            session.diamonds -= model.price;
+          }
+          session.unlockedModels.push(model.id);
+          session.selectedModel = model.id;
+          NepaliAudioEngine.playSfx('levelup');
+          saveSession(true);
+          renderShopModal();
+          refreshMenuUI();
+          return;
+        }
+
+        const upgBtn = e.target.closest('[data-upgrade-id]');
+        if (upgBtn) {
+          const upgId = upgBtn.getAttribute('data-upgrade-id');
+          const def = UPGRADE_DEFS.find((u) => u.id === upgId);
+          const lvl = session.upgrades[upgId] || 1;
+          const cost = def.baseCost * lvl;
+          if (session.coins < cost) {
+            upgBtn.classList.remove('shake-error');
+            void upgBtn.offsetWidth;
+            upgBtn.classList.add('shake-error');
+            showToast('🪙', 'Collect more Coins to upgrade!');
+            return;
+          }
+          session.coins -= cost;
+          session.upgrades[upgId] = lvl + 1;
+          NepaliAudioEngine.playSfx('powerup');
+          saveSession(true);
+          renderShopModal();
+          refreshMenuUI();
+        }
+      });
+
+      function renderLevelsModal() {
+        const list = document.getElementById('levelsList');
+        list.innerHTML = STAGES.map((st) => {
+          const unlocked = st.id <= session.unlockedLevel;
+          const selected = st.id === session.selectedLevel;
+
+          return `
+            <div class="glass-panel p-4 rounded-2xl flex items-center justify-between ${selected ? 'border-emerald-400/55' : ''} ${!unlocked ? 'opacity-55' : ''}">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">Stage ${st.id}</span>
+                  ${selected ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold">Active</span>' : ''}
+                </div>
+                <div class="text-base font-black text-white mt-0.5">${st.name}</div>
+                <div class="text-xs text-slate-400 mt-0.5">Goal: ${st.targetDistance}m • +${st.rewardCoins} 🪙 & +${st.rewardDiamonds} 💎</div>
+              </div>
+              <div>
+                ${unlocked
+                  ? `<button data-select-stage="${st.id}" class="btn-arcade ${selected ? 'btn-emerald' : 'btn-glass-3d text-white'} px-4 py-2 text-xs uppercase">${selected ? 'Selected' : 'Select'}</button>`
+                  : `<span class="text-lg">🔒</span>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('levelsList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-select-stage]');
+        if (btn) {
+          const stageId = Number(btn.getAttribute('data-select-stage'));
+          session.selectedLevel = stageId;
+          saveSession(true);
+          renderLevelsModal();
+          refreshMenuUI();
+        }
+      });
+
+      function renderVaultModal() {
+        document.getElementById('vaultCoins').textContent = session.coins.toLocaleString();
+        document.getElementById('vaultDiamonds').textContent = session.diamonds.toLocaleString();
+
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const claimed = session.lastDailyClaimDate === todayStr;
+        const claimBtn = document.getElementById('claimDailyChestBtn');
+        if (claimed) {
+          claimBtn.textContent = '✓ Claimed Today (Come Back Tomorrow)';
+          claimBtn.disabled = true;
+          claimBtn.classList.add('opacity-50');
+        } else {
+          claimBtn.textContent = 'Claim Free Chest (+250 🪙 & +3 💎)';
+          claimBtn.disabled = false;
+          claimBtn.classList.remove('opacity-50');
+        }
+      }
+
+      document.getElementById('claimDailyChestBtn').addEventListener('click', () => {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        if (session.lastDailyClaimDate === todayStr) return;
+
+        session.lastDailyClaimDate = todayStr;
+        session.coins += 250;
+        session.diamonds += 3;
+        session.totalCoinsCollected += 250;
+        saveSession();
+        NepaliAudioEngine.playSfx('levelup');
+        renderVaultModal();
+        refreshMenuUI();
+        pulseCurrencyPill('menuCoinPillBtn');
+        pulseCurrencyPill('menuDiamondPillBtn');
+        showToast('🎁', '+250 Coins & +3 Diamonds Claimed!');
+      });
+
+      document.getElementById('exchangeCoinsForDiamondBtn').addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        if (session.coins < 300) {
+          btn.classList.remove('shake-error');
+          void btn.offsetWidth;
+          btn.classList.add('shake-error');
+          showToast('🪙', 'Need 300 Coins to Forge Diamonds');
+          return;
+        }
+        session.coins -= 300;
+        session.diamonds += 2;
+        saveSession();
+        NepaliAudioEngine.playSfx('diamond');
+        renderVaultModal();
+        refreshMenuUI();
+        pulseCurrencyPill('menuDiamondPillBtn');
+        showToast('💎', 'Forged +2 Himalayan Diamonds!');
+      });
+
+      function openProfileStats() {
+        document.getElementById('statHighScore').textContent = Math.floor(session.highScore).toLocaleString();
+        document.getElementById('statFlights').textContent = session.totalFlights.toLocaleString();
+        document.getElementById('statTotalCoins').textContent = session.totalCoinsCollected.toLocaleString();
+        document.getElementById('statMaxLevel').textContent = `Stage ${session.unlockedLevel}`;
+        document.getElementById('resetConfirmRow').classList.add('hidden');
+        showOnlyOverlay('profileModal');
+      }
+
+      /* ----------------------------------------------------------------------
+         13. TOAST HELPER
+         ---------------------------------------------------------------------- */
+      let toastTimeout = null;
+      function showToast(icon, message) {
+        const banner = document.getElementById('toastBanner');
+        document.getElementById('toastIcon').textContent = icon;
+        document.getElementById('toastText').textContent = message;
+        banner.classList.remove('opacity-0', '-translate-y-3');
+        banner.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          banner.classList.remove('opacity-100', 'translate-y-0');
+          banner.classList.add('opacity-0', '-translate-y-3');
+        }, 2100);
+      }
+
+      /* ----------------------------------------------------------------------
+         14. SPLASH LOADING SEQUENCE & EVENT BINDINGS
+         ---------------------------------------------------------------------- */
+      function runSplashLoader() {
+        const bar = document.getElementById('loadingProgressBar');
+        const pctText = document.getElementById('loadingPercentText');
+        const statusText = document.getElementById('loadingStatusText');
+        const barContainer = document.getElementById('loadingBarContainer');
+        const tapBtn = document.getElementById('tapToStartBtn');
+
+        let progress = 0;
+        const steps = [
+          { at: 25, label: 'Calibrating Zero-Zoom Touch...' },
+          { at: 55, label: 'Polishing Himalayan Gliders...' },
+          { at: 85, label: 'Connecting Nepali Audio Stream...' },
+          { at: 100, label: 'Ready for Takeoff!' }
+        ];
+
+        const timer = setInterval(() => {
+          progress += 4;
+          if (progress > 100) progress = 100;
+          bar.style.width = `${progress}%`;
+          pctText.textContent = `${progress}%`;
+
+          const currentStep = steps.find((s) => progress <= s.at);
+          if (currentStep) statusText.textContent = currentStep.label;
+
+          if (progress >= 100) {
+            clearInterval(timer);
+            setTimeout(() => {
+              barContainer.classList.add('hidden');
+              tapBtn.classList.remove('hidden');
+            }, 260);
+          }
+        }, 45);
+
+        tapBtn.addEventListener('click', () => {
+          const splash = document.getElementById('splashScreen');
+          splash.classList.add('splash-exit');
+          NepaliAudioEngine.startMusic();
+          refreshMenuUI();
+          gameState.mode = 'MENU';
+          showOnlyOverlay('mainMenuOverlay');
+          setTimeout(() => splash.classList.add('hidden'), 560);
+        });
+      }
+
+      // Wire All Tactile Buttons
+      document.getElementById('playGameBtn').addEventListener('click', startNewRun);
+      document.getElementById('pauseBtn').addEventListener('click', pauseGame);
+      document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+      document.getElementById('restartFromPauseBtn').addEventListener('click', startNewRun);
+      document.getElementById('quitToMenuBtn').addEventListener('click', () => {
+        gameState.mode = 'MENU';
+        refreshMenuUI();
+        showOnlyOverlay('mainMenuOverlay');
+      });
+
+      document.getElementById('nextLevelBtn').addEventListener('click', startNewRun);
+      document.getElementById('reviveBtn').addEventListener('click', reviveWithDiamonds);
+      document.getElementById('playAgainBtn').addEventListener('click', startNewRun);
+      document.getElementById('goMenuBtn').addEventListener('click', () => {
+        gameState.mode = 'MENU';
+        refreshMenuUI();
+        showOnlyOverlay('mainMenuOverlay');
+      });
+
+      document.getElementById('openShopBtn').addEventListener('click', () => {
+        renderShopModal();
+        showOnlyOverlay('shopModal');
+      });
+      document.getElementById('closeShopBtn').addEventListener('click', () => {
+        refreshMenuUI();
+        showOnlyOverlay('mainMenuOverlay');
+      });
+
+      document.getElementById('openLevelsBtn').addEventListener('click', () => {
+        renderLevelsModal();
+        showOnlyOverlay('levelsModal');
+      });
+      document.getElementById('closeLevelsBtn').addEventListener('click', () => {
+        refreshMenuUI();
+        showOnlyOverlay('mainMenuOverlay');
+      });
+
+      const openVault = () => {
+        renderVaultModal();
+        showOnlyOverlay('vaultModal');
+      };
+      document.getElementById('openVaultBtn').addEventListener('click', openVault);
+      document.getElementById('menuCoinPillBtn').addEventListener('click', openVault);
+      document.getElementById('menuDiamondPillBtn').addEventListener('click', openVault);
+      document.getElementById('closeVaultBtn').addEventListener('click', () => {
+        refreshMenuUI();
+        showOnlyOverlay('mainMenuOverlay');
+      });
+
+      document.getElementById('openProfileBtn').addEventListener('click', openProfileStats);
+      document.getElementById('closeProfileBtn').addEventListener('click', () => {
+        showOnlyOverlay('mainMenuOverlay');
+      });
+
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        document.getElementById('resetConfirmRow').classList.remove('hidden');
+      });
+      document.getElementById('confirmResetNo').addEventListener('click', () => {
+        document.getElementById('resetConfirmRow').classList.add('hidden');
+      });
+      document.getElementById('confirmResetYes').addEventListener('click', () => {
+        session = JSON.parse(JSON.stringify(defaultSession));
+        displayedCurrency.coins = session.coins;
+        displayedCurrency.diamonds = session.diamonds;
+        saveSession();
+        refreshMenuUI();
+        openProfileStats();
+        showToast('🔄', 'Session Reset to Default');
+      });
+
+      document.getElementById('muteToggleBtn').addEventListener('click', () => {
+        NepaliAudioEngine.toggleMute();
+      });
+      document.getElementById('audioModeBtn').addEventListener('click', () => {
+        NepaliAudioEngine.toggleMode();
+      });
+
+      /* ----------------------------------------------------------------------
+         15. MAIN ANIMATION RENDER LOOP
+         ---------------------------------------------------------------------- */
+      let lastFrameTime = performance.now();
+
+      function mainLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        animateCurrencyCounters();
+
+        ctx.save();
+        if (gameState.cameraShake > 0) {
+          gameState.cameraShake = Math.max(0, gameState.cameraShake - dt);
+          const shakeX = (Math.random() - 0.5) * 12;
+          const shakeY = (Math.random() - 0.5) * 12;
+          ctx.translate(shakeX, shakeY);
+        }
+
+        drawBackground(dt);
+
+        if (gameState.mode === 'PLAYING') {
+          updateGameplay(dt);
+        } else if (gameState.mode === 'MENU') {
+          gameState.player.x = width / 2 + Math.sin(now * 0.002) * 35;
+          gameState.player.y = height * 0.65 + Math.cos(now * 0.003) * 8;
+          gameState.player.tilt = Math.cos(now * 0.002) * 0.12;
+        }
+
+        for (const item of gameState.collectibles) drawCollectible(item);
+        for (const obs of gameState.obstacles) drawObstacle(obs);
+        drawPlayer();
+        updateAndDrawVfx(dt);
+
+        ctx.restore();
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.onload = function () {
+        resizeCanvas();
+        refreshMenuUI();
+        runSplashLoader();
+        requestAnimationFrame(mainLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
